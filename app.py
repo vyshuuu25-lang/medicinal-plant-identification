@@ -1,5 +1,4 @@
 from flask import Flask, request
-import tensorflow as tf
 import numpy as np
 from PIL import Image
 import os
@@ -9,6 +8,7 @@ model = None
 def get_model():
  global model
  if model is None:
+  import tensorflow as tf
   model = tf.keras.models.load_model("plant_model.keras", compile=False)
  return model
 labels = open("labels.txt").read().splitlines()
