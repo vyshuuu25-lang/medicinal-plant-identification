@@ -38,14 +38,13 @@ def home():
         <p>{info.get(name, default)}</p></div>'''
     return f'''
     <style>
-    body{{font-family:Arial;background:linear-gradient(135deg,#d8f3dc,#95d5b2);
-    text-align:center;padding:40px}}
-    .card{{background:white;max-width:500px;margin:auto;padding:30px;
-    border-radius:20px;box-shadow:0 10px 30px rgba(0,0,0,.2)}}
-    h1{{color:#1b4332}} button{{background:#2d6a4f;color:white;border:0;
-    padding:12px 25px;border-radius:10px;font-size:16px;cursor:pointer}}
-    .result{{background:#d8f3dc;padding:15px;border-radius:15px;margin-top:20px}}
-    </style>
+body{{font-family:Arial;background:linear-gradient(135deg,#000000,#121212,#1f2937);text-align:center;padding:40px}}
+.card{{background:#181818;max-width:500px;margin:auto;padding:35px;border-radius:30px;box-shadow:0 15px 35px rgba(0,255,170,.25);border:2px solid #00c896}}
+h1{{color:white}} p{{color:#d1d5db}}
+button{{background:#00c896;color:black;border:0;padding:14px 30px;border-radius:25px;font-size:17px;cursor:pointer;font-weight:bold}}
+.result{{background:#222222;padding:15px;border-radius:20px;margin-top:20px;color:#00ffaa}}
+input{{background:#222222;color:white;padding:12px;border-radius:15px;border:2px dashed #00c896}}
+</style>
     <div class="card"><h1>🌿 Medicinal Plant Detector</h1>
     <p>Upload a plant photo, AI will identify it</p>
     <form method="post" enctype="multipart/form-data">
