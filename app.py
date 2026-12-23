@@ -5,12 +5,12 @@ import os
 
 app = Flask(__name__)
 model = None 
-def get_model():
+def get_model(arr):
  global model
  if model is None:
   import tensorflow as tf
   model = tf.keras.models.load_model("plant_model.keras", compile=False)
- return model
+ return model.predict(arr, verbose=0)[0]
 labels = open("labels.txt").read().splitlines()
 
 info = {
@@ -29,7 +29,7 @@ def home():
         file = request.files["photo"]
         img = Image.open(file).convert("RGB").resize((224, 224))
         arr = np.expand_dims(np.array(img), axis=0)
-        pred = get_model().predict(arr)[0]
+     pred = get_model(arr)        
         i = int(np.argmax(pred))
         name = labels[i]
         result = f"""
