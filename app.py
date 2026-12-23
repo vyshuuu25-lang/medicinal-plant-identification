@@ -4,13 +4,13 @@ import numpy as np
 from PIL import Image
 import os
 
-app = Flask(_name_)
+app = Flask(__name__)
 model = None 
 def get_model():
  global model
  if model is None:
   model = tf.keras.models.load_model("plant_model.keras", compile=False)
-  return model
+ return model
 labels = open("labels.txt").read().splitlines()
 
 info = {
