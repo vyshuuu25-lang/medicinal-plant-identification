@@ -24,15 +24,15 @@ default = "Idu ondhu medicinal plant, aushadhi tayarisoke use aagutte."
 
 @app.route("/", methods=["GET", "POST"])
 def home():
-    result = ""
+    result = ""; i=0; pred=[0]*10
     if request.method == "POST":
         file = request.files["photo"]
         img = Image.open(file).convert("RGB").resize((224, 224))
         arr = np.expand_dims(np.array(img), axis=0)
-     pred = get_model(arr)        
-        i = int(np.argmax(pred))
-        name = labels[i]
-        result = f"""
+     pred = get_model(arr))if request.method=="POST" else pred        
+     i = int(np.argmax(pred)    )
+         name     = labels[i  ]
+         if request.method=="POST": result = f"""
         <div class="result">
           <h2>✅ {name}</h2>
           <p><b>Confidence:</b> {pred[i]*100:.1f}%</p>
