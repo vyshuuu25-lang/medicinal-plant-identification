@@ -5,7 +5,12 @@ from PIL import Image
 import os
 
 app = Flask(_name_)
-model = tf.keras.models.load_model("plant_model.keras")
+model = None 
+def get_model():
+ global model
+ if model is None:
+  model = tf.keras.models.load_model("plant_model.keras", compile=False)
+  return model
 labels = open("labels.txt").read().splitlines()
 
 info = {
@@ -24,7 +29,7 @@ def home():
         file = request.files["photo"]
         img = Image.open(file).convert("RGB").resize((224, 224))
         arr = np.expand_dims(np.array(img), axis=0)
-        pred = model.predict(arr)[0]
+        pred = get_model().predict(arr)[0]
         i = int(np.argmax(pred))
         name = labels[i]
         result = f"""
