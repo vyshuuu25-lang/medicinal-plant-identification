@@ -8,10 +8,10 @@ app = Flask(__name__)
 
 # ===== CYBER SECURITY SETTINGS =====
 app.config["SECRET_KEY"] = os.environ.get("SECRET_KEY", secrets.token_hex(32))
-app.config["MAX_CONTENT_LENGTH"] = 10 * 1024 * 1024  # Max 10MB
+app.config["MAX_CONTENT_LENGTH"] = 10 * 1024 * 1024
 ALLOWED_EXTENSIONS = {"jpg", "jpeg", "png", "webp"}
 ALLOWED_FORMATS = {"JPEG", "PNG", "WEBP"}
-Image.MAX_IMAGE_PIXELS = 20_000_000  # Decompression bomb attack protection
+Image.MAX_IMAGE_PIXELS = 20_000_000
 requests_log = defaultdict(list)
 
 @app.after_request
@@ -28,7 +28,6 @@ def security_headers(response):
     return response
 
 def rate_limit_ok():
-    # One user: maximum 10 photo checks in 1 minute
     ip = request.headers.get("X-Forwarded-For", request.remote_addr or "unknown").split(",")[0]
     now = time.time()
     requests_log[ip] = [t for t in requests_log[ip] if now - t < 60]
@@ -54,13 +53,14 @@ def get_model(arr):
 labels = open("labels.txt").read().splitlines()
 
 info = {
- "Tulsi": "Shardi, kemmu mattu jvara ge use aagutte. Immunity hechisutte.",
- "AloeVera": "Skin burn, mudi mattu hotte uri ge use aagutte.",
- "Neem": "Skin allergy, hakki mattu rakta shuddhi ge use aagutte.",
- "Amla": "Vitamin C jasthi ide. Mudi mattu kannige olleyadu.",
- "Mint": "Hotte novu mattu ajirna ge use aagutte.",
+ "Tulsi": "Used for cold, cough and fever. It helps improve immunity.",
+ "AloeVera": "Used for skin burns, hair care and acidity.",
+ "Neem": "Used for skin allergy, itching and blood purification.",
+ "Amla": "Rich in Vitamin C. It is good for hair and eyes.",
+ "Mint": "Used for stomach pain and indigestion.",
+ "Turmeric": "Used for wounds, inflammation and immunity. It has antiseptic properties.",
 }
-default = "Idu ondhu medicinal plant, aushadhi tayarisoke use aagutte."
+default = "This is a medicinal plant used in the preparation of traditional medicine."
 
 @app.route("/", methods=["GET", "POST"])
 def home():
@@ -68,46 +68,38 @@ def home():
     if request.method == "POST":
         try:
             if not rate_limit_ok():
-                raise ValueError("Too many requests. 1 minute wait madi matte try madi.")
-
+                raise ValueError("Too many requests. Please wait 1 minute and try again.")
             file = request.files.get("photo")
             if not file or not file.filename:
-                raise ValueError("First photo select madi.")
-
+                raise ValueError("Please select a photo first.")
             ext = file.filename.rsplit(".", 1)[-1].lower() if "." in file.filename else ""
             if ext not in ALLOWED_EXTENSIONS:
-                raise ValueError("JPG, PNG athava WEBP photo matra upload madi.")
-
+                raise ValueError("Please upload only a JPG, PNG or WEBP photo.")
             data = file.read(app.config["MAX_CONTENT_LENGTH"] + 1)
             if len(data) > app.config["MAX_CONTENT_LENGTH"]:
-                raise ValueError("Photo 10MB kinta chikkadu irbeku.")
-
-            # Real image naa check madodu, fake file reject agutte
+                raise ValueError("The photo must be smaller than 10MB.")
             check = Image.open(io.BytesIO(data))
             if check.format not in ALLOWED_FORMATS:
-                raise ValueError("Valid photo upload madi.")
+                raise ValueError("Please upload a valid photo.")
             check.verify()
-
-            # Photo server alli save madalla, memory alli matra process agutte
             img = Image.open(io.BytesIO(data)).convert("RGB").resize((224, 224))
             arr = np.expand_dims(np.array(img), axis=0)
             pred = get_model(arr)
             i = int(np.argmax(pred))
             name = labels[i]
             confidence = max(0, min(100, float(pred[i] * 100)))
-
             result = f"""
 <div class="result">
           <h2>✅ {html.escape(name)}</h2>
           <p><b>Confidence:</b> {confidence:.1f}%</p>
           <div class="bar"><span style="width:{confidence:.0f}%"></span></div>
           <p>{html.escape(info.get(name, default))}</p>
-          <p>🔒 Photo save aagilla, secure aagi process aagide.</p>
+          <p>🔒 Your photo was processed securely and was not saved.</p>
         </div>"""
         except ValueError as e:
             result = f'<div class="result"><h2>⚠️ {html.escape(str(e))}</h2></div>'
         except Exception:
-            result = '<div class="result"><h2>⚠️ Photo process aaglilla. Bere photo try madi.</h2></div>'
+            result = '<div class="result"><h2>⚠️ The photo could not be processed. Please try another photo.</h2></div>'
 
     return """
 <!DOCTYPE html><html><head>
@@ -162,21 +154,18 @@ display:grid;grid-template-columns:repeat(4,1fr);gap:18px}
 h1{font-size:48px}.plant{height:430px}.aloe{left:10px}.props{right:10px}
 .scan{right:10px}.bottom{grid-template-columns:1fr 1fr}.trust{gap:8px;flex-wrap:wrap}}
 </style></head><body>
-
 <nav>
 <div class="logo">🌿 Medicinal Plant<br><span>Identification</span></div>
 <div class="links"><b>Home</b><span>Identify</span><span>Plant Database</span>
 <span>Medicinal Uses</span><span>About</span></div>
 <div class="btn">Get Started →</div>
 </nav>
-
 <main>
 <section>
 <div class="badge">● AI-POWERED • SECURE • CLOUD</div>
 <h1>Medicinal Plant <span>Identification</span></h1>
 <p class="sub">Identify healing plants instantly from a photo. Get medicinal
 properties and uses — powered by AI, Cloud Computing and Cyber Security.</p>
-
 <form class="upload" method="post" enctype="multipart/form-data">
 <h3>🌿 Upload Plant Image</h3>
 <p style="color:#999;margin:7px 0 18px">JPG, PNG or WEBP • Max 10MB</p>
@@ -192,7 +181,6 @@ properties and uses — powered by AI, Cloud Computing and Cyber Security.</p>
 """ + result + """
 </form>
 </section>
-
 <section class="plantwrap">
 <img class="plant" src="https://images.unsplash.com/photo-1509423350716-97f9360b4e09?auto=format&fit=crop&w=1000&q=80">
 <div class="card scan">⌗ Leaf Scan<br><b>98.6% Match</b></div>
@@ -201,18 +189,17 @@ properties and uses — powered by AI, Cloud Computing and Cyber Security.</p>
 <div class="tags"><span>Skin Care</span> <span>Healing</span> <span>Anti-inflammatory</span></div></div>
 </section>
 </main>
-
 <section class="bottom">
-<div class="feature"><h3>🤖 AI / ML</h3><p>TFLite model plant photo identify madutte.</p></div>
-<div class="feature"><h3>☁️ Cloud Computing</h3><p>Website Render cloud alli live ide.</p></div>
-<div class="feature"><h3>🔒 Cyber Security</h3><p>Secure upload, rate limit, security headers mattu HTTPS protection.</p></div>
+<div class="feature"><h3>🤖 AI / ML</h3><p>The TFLite model identifies the plant from its photo.</p></div>
+<div class="feature"><h3>☁️ Cloud Computing</h3><p>The website is hosted live on the Render cloud platform.</p></div>
+<div class="feature"><h3>🔒 Cyber Security</h3><p>Secure upload, rate limiting, security headers and HTTPS protection.</p></div>
 <div class="feature"><h3>📖 How It Works</h3><p>Upload → AI Analyzes → Get Results</p></div>
 </section>
 </body></html>"""
 
 @app.errorhandler(413)
 def too_large(e):
-    return "Photo 10MB kinta chikkadu irbeku.", 413
+    return "The photo must be smaller than 10MB.", 413
 
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=int(os.environ.get("PORT", 5000)))
