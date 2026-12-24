@@ -29,11 +29,11 @@ def home():
         file = request.files["photo"]
         img = Image.open(file).convert("RGB").resize((224, 224))
         arr = np.expand_dims(np.array(img), axis=0)
-        pred = get_model(arr))if request.method=="POST" else pred        
-        i = int(np.argmax(pred)    )
-            name     = labels[i  ]
-            if request.method=="POST": result = f"""
-        <div class="result">
+        pred = get_model(arr)
+        i = int(np.argmax(pred))
+        name = labels[i]
+        result = f"""
+<div class="result">
           <h2>✅ {name}</h2>
           <p><b>Confidence:</b> {pred[i]*100:.1f}%</p>
           <div class="bar"><span style="width:{pred[i]*100:.0f}%"></span></div>
