@@ -17,16 +17,16 @@ def get_model(arr):
     model.set_tensor(input_details["index"], x)
     model.invoke()
     return model.get_tensor(output_details["index"])[0]
- labels = open("labels.txt").read().splitlines()
+labels = open("labels.txt").read().splitlines()
 
-info = {
+info= {
  "Tulsi": "Shardi, kemmu mattu jvara ge use aagutte. Immunity hechisutte.",
  "AloeVera": "Skin burn, mudi mattu hotte uri ge use aagutte.",
  "Neem": "Skin allergy, hakki mattu rakta shuddhi ge use aagutte.",
  "Amla": "Vitamin C jasthi ide. Mudi mattu kannige olleyadu.",
  "Mint": "Hotte novu mattu ajirna ge use aagutte.",
 }
-default = "Idu ondhu medicinal plant, aushadhi tayarisoke use aagutte."
+default= "Idu ondhu medicinal plant, aushadhi tayarisoke use aagutte."
 
 @app.route("/", methods=["GET", "POST"])
 def home():
