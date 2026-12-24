@@ -61,6 +61,10 @@ info = {
  "Turmeric": "Used for wounds, inflammation and immunity. It has antiseptic properties.",
     "Ashwagandha": "Used for stress,weakness and sleep.It helps improve strength and immunity.",
     "Shatavari": "Used for women's health,weakness and digestion. It helps improve strengt and immunity.",
+    "Brahmi": "Used for memory,concentration and stress. It helps improve brain health.",
+    "CurryLeaves": "Used for hair growth,digestion and diabetes. It is rich in iron and vitamins.",
+    "Ginger": "Used for cold, cough, nausea and digestion. It helps reduceinflammation.",
+    "Hibiscus": "Used for hair growth, bloodpressure and skin health.",
 }
 default = "This is a medicinal plant used in the preparation of traditional medicine."
 
