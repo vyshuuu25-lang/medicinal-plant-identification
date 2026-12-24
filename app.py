@@ -1,9 +1,42 @@
 from flask import Flask, request
 import numpy as np
 from PIL import Image
-import os
+import os, io, time, html, secrets
+from collections import defaultdict
 
 app = Flask(__name__)
+
+# ===== CYBER SECURITY SETTINGS =====
+app.config["SECRET_KEY"] = os.environ.get("SECRET_KEY", secrets.token_hex(32))
+app.config["MAX_CONTENT_LENGTH"] = 10 * 1024 * 1024  # Max 10MB
+ALLOWED_EXTENSIONS = {"jpg", "jpeg", "png", "webp"}
+ALLOWED_FORMATS = {"JPEG", "PNG", "WEBP"}
+Image.MAX_IMAGE_PIXELS = 20_000_000  # Decompression bomb attack protection
+requests_log = defaultdict(list)
+
+@app.after_request
+def security_headers(response):
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["X-Frame-Options"] = "DENY"
+    response.headers["Referrer-Policy"] = "no-referrer"
+    response.headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()"
+    response.headers["Content-Security-Policy"] = (
+        "default-src 'self'; img-src 'self' data: https://images.unsplash.com; "
+        "style-src 'unsafe-inline'; script-src 'none'; frame-ancestors 'none'"
+    )
+    response.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
+    return response
+
+def rate_limit_ok():
+    # One user: maximum 10 photo checks in 1 minute
+    ip = request.headers.get("X-Forwarded-For", request.remote_addr or "unknown").split(",")[0]
+    now = time.time()
+    requests_log[ip] = [t for t in requests_log[ip] if now - t < 60]
+    if len(requests_log[ip]) >= 10:
+        return False
+    requests_log[ip].append(now)
+    return True
+
 model = None
 def get_model(arr):
     global model
@@ -17,34 +50,64 @@ def get_model(arr):
     model.set_tensor(input_details["index"], x)
     model.invoke()
     return model.get_tensor(output_details["index"])[0]
+
 labels = open("labels.txt").read().splitlines()
 
-info= {
+info = {
  "Tulsi": "Shardi, kemmu mattu jvara ge use aagutte. Immunity hechisutte.",
  "AloeVera": "Skin burn, mudi mattu hotte uri ge use aagutte.",
  "Neem": "Skin allergy, hakki mattu rakta shuddhi ge use aagutte.",
  "Amla": "Vitamin C jasthi ide. Mudi mattu kannige olleyadu.",
  "Mint": "Hotte novu mattu ajirna ge use aagutte.",
 }
-default= "Idu ondhu medicinal plant, aushadhi tayarisoke use aagutte."
+default = "Idu ondhu medicinal plant, aushadhi tayarisoke use aagutte."
 
 @app.route("/", methods=["GET", "POST"])
 def home():
-    result = ""; i=0; pred=[0]*10
+    result = ""
     if request.method == "POST":
-        file = request.files["photo"]
-        img = Image.open(file).convert("RGB").resize((224, 224))
-        arr = np.expand_dims(np.array(img), axis=0)
-        pred = get_model(arr)
-        i = int(np.argmax(pred))
-        name = labels[i]
-        result = f"""
+        try:
+            if not rate_limit_ok():
+                raise ValueError("Too many requests. 1 minute wait madi matte try madi.")
+
+            file = request.files.get("photo")
+            if not file or not file.filename:
+                raise ValueError("First photo select madi.")
+
+            ext = file.filename.rsplit(".", 1)[-1].lower() if "." in file.filename else ""
+            if ext not in ALLOWED_EXTENSIONS:
+                raise ValueError("JPG, PNG athava WEBP photo matra upload madi.")
+
+            data = file.read(app.config["MAX_CONTENT_LENGTH"] + 1)
+            if len(data) > app.config["MAX_CONTENT_LENGTH"]:
+                raise ValueError("Photo 10MB kinta chikkadu irbeku.")
+
+            # Real image naa check madodu, fake file reject agutte
+            check = Image.open(io.BytesIO(data))
+            if check.format not in ALLOWED_FORMATS:
+                raise ValueError("Valid photo upload madi.")
+            check.verify()
+
+            # Photo server alli save madalla, memory alli matra process agutte
+            img = Image.open(io.BytesIO(data)).convert("RGB").resize((224, 224))
+            arr = np.expand_dims(np.array(img), axis=0)
+            pred = get_model(arr)
+            i = int(np.argmax(pred))
+            name = labels[i]
+            confidence = max(0, min(100, float(pred[i] * 100)))
+
+            result = f"""
 <div class="result">
-          <h2>✅ {name}</h2>
-          <p><b>Confidence:</b> {pred[i]*100:.1f}%</p>
-          <div class="bar"><span style="width:{pred[i]*100:.0f}%"></span></div>
-          <p>{info.get(name, default)}</p>
+          <h2>✅ {html.escape(name)}</h2>
+          <p><b>Confidence:</b> {confidence:.1f}%</p>
+          <div class="bar"><span style="width:{confidence:.0f}%"></span></div>
+          <p>{html.escape(info.get(name, default))}</p>
+          <p>🔒 Photo save aagilla, secure aagi process aagide.</p>
         </div>"""
+        except ValueError as e:
+            result = f'<div class="result"><h2>⚠️ {html.escape(str(e))}</h2></div>'
+        except Exception:
+            result = '<div class="result"><h2>⚠️ Photo process aaglilla. Bere photo try madi.</h2></div>'
 
     return """
 <!DOCTYPE html><html><head>
@@ -109,10 +172,10 @@ h1{font-size:48px}.plant{height:430px}.aloe{left:10px}.props{right:10px}
 
 <main>
 <section>
-<div class="badge">● AI-POWERED • DARK MODERN</div>
+<div class="badge">● AI-POWERED • SECURE • CLOUD</div>
 <h1>Medicinal Plant <span>Identification</span></h1>
-<p class="sub">Identify healing plants instantly from a photo. Get scientific name,
-medicinal properties, uses & safety guidance — powered by AI.</p>
+<p class="sub">Identify healing plants instantly from a photo. Get medicinal
+properties and uses — powered by AI, Cloud Computing and Cyber Security.</p>
 
 <form class="upload" method="post" enctype="multipart/form-data">
 <h3>🌿 Upload Plant Image</h3>
@@ -121,10 +184,10 @@ medicinal properties, uses & safety guidance — powered by AI.</p>
 <div class="icon">🖼️</div>
 <h3>Drag & drop your plant image here</h3>
 <p>or browse from your device</p>
-<input type="file" name="photo" accept="image/*" required>
+<input type="file" name="photo" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" required>
 </div>
 <button class="check">🔍 Check Plant →</button>
-<div class="trust"><span>🛡️ Accurate AI</span><span>🌿 5000+ Plants</span>
+<div class="trust"><span>🛡️ Accurate AI</span><span>☁️ Cloud Hosted</span>
 <span>🔒 Private & Secure</span></div>
 """ + result + """
 </form>
@@ -140,12 +203,16 @@ medicinal properties, uses & safety guidance — powered by AI.</p>
 </main>
 
 <section class="bottom">
-<div class="feature"><h3>🌱 Tulsi</h3><p>Ocimum tenuiflorum</p></div>
-<div class="feature"><h3>💜 Lavender</h3><p>Lavandula angustifolia</p></div>
-<div class="feature"><h3>⚡ Instant Identification</h3><p>Get results in seconds with AI vision.</p></div>
+<div class="feature"><h3>🤖 AI / ML</h3><p>TFLite model plant photo identify madutte.</p></div>
+<div class="feature"><h3>☁️ Cloud Computing</h3><p>Website Render cloud alli live ide.</p></div>
+<div class="feature"><h3>🔒 Cyber Security</h3><p>Secure upload, rate limit, security headers mattu HTTPS protection.</p></div>
 <div class="feature"><h3>📖 How It Works</h3><p>Upload → AI Analyzes → Get Results</p></div>
 </section>
 </body></html>"""
 
+@app.errorhandler(413)
+def too_large(e):
+    return "Photo 10MB kinta chikkadu irbeku.", 413
+
 if __name__ == "__main__":
- app.run(host="0.0.0.0", port=int(os.environ.get("PORT", 5000)))
+    app.run(host="0.0.0.0", port=int(os.environ.get("PORT", 5000)))
