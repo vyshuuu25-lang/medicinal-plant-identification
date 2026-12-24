@@ -59,6 +59,8 @@ info = {
  "Amla": "Rich in Vitamin C. It is good for hair and eyes.",
  "Mint": "Used for stomach pain and indigestion.",
  "Turmeric": "Used for wounds, inflammation and immunity. It has antiseptic properties.",
+    "Ashwagandha": "Used for stress,weakness and sleep.It helps improve strength and immunity.",
+    "Shatavari": "Used for women's health,weakness and digestion. It helps improve strengt and immunity.",
 }
 default = "This is a medicinal plant used in the preparation of traditional medicine."
 
