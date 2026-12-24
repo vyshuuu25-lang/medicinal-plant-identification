@@ -4,14 +4,20 @@ from PIL import Image
 import os
 
 app = Flask(__name__)
-model = None 
+model = None
 def get_model(arr):
- global model
- if model is None:
-  import tensorflow as tf
-  model = tf.keras.models.load_model("plant_model.keras", compile=False)
- return model.predict(arr, verbose=0)[0]
-labels = open("labels.txt").read().splitlines()
+    global model
+    if model is None:
+        from ai_edge_litert.interpreter import Interpreter
+        model = Interpreter(model_path="plant_model.tflite")
+        model.allocate_tensors()
+    input_details = model.get_input_details()[0]
+    output_details = model.get_output_details()[0]
+    x = arr.astype(input_details["dtype"])
+    model.set_tensor(input_details["index"], x)
+    model.invoke()
+    return model.get_tensor(output_details["index"])[0]
+ labels = open("labels.txt").read().splitlines()
 
 info = {
  "Tulsi": "Shardi, kemmu mattu jvara ge use aagutte. Immunity hechisutte.",
